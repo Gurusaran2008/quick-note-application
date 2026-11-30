@@ -30,6 +30,8 @@ DATABASE = os.environ.get("QUICKNOTES_DB", os.path.join(BASE_DIR, "notes.db"))
 TITLE_MAX_LENGTH = 100
 CONTENT_MAX_LENGTH = 5000
 USERNAME_PATTERN = re.compile(r"^[a-z0-9_]{3,32}$")
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+USERNAME_MAX_LENGTH = 254
 PASSWORD_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 
@@ -173,10 +175,15 @@ def validate_auth_payload(payload, registration=False):
         return None, "Username and password must be text."
 
     username = username.strip().lower()
-    if registration and not USERNAME_PATTERN.fullmatch(username):
-        return None, "Username must be 3-32 letters, numbers, or underscores."
-    if not registration and (not username or len(username) > 32):
-        return None, "Username must be 1-32 characters."
+    is_username = USERNAME_PATTERN.fullmatch(username) is not None
+    is_email = (
+        len(username) <= USERNAME_MAX_LENGTH
+        and EMAIL_PATTERN.fullmatch(username) is not None
+    )
+    if registration and not (is_username or is_email):
+        return None, "Enter a 3-32 character username or a valid email address."
+    if not registration and (not username or len(username) > USERNAME_MAX_LENGTH):
+        return None, f"Username or email must be 1-{USERNAME_MAX_LENGTH} characters."
     if not password or len(password) > PASSWORD_MAX_LENGTH:
         return None, f"Password must be 1-{PASSWORD_MAX_LENGTH} characters."
     if registration and len(password) != PASSWORD_LENGTH:

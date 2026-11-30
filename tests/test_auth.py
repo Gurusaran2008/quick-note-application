@@ -68,6 +68,31 @@ class AuthenticationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["user"]["username"], "alice_123")
 
+    def test_registration_and_login_accept_email_addresses(self):
+        response = self.register(self.client, "Alice.Example@gmail.com")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json["user"]["username"], "alice.example@gmail.com")
+
+        other_client = quick_notes.app.test_client()
+        response = other_client.post(
+            "/api/auth/login",
+            json={"username": "ALICE.EXAMPLE@GMAIL.COM", "password": "aB3!xY7q"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["user"]["username"], "alice.example@gmail.com")
+
+    def test_registration_rejects_malformed_email(self):
+        response = self.register(self.client, "not-an-email")
+        self.assertEqual(response.status_code, 400)
+
+    def test_login_without_registered_account_returns_authentication_error(self):
+        response = self.client.post(
+            "/api/auth/login",
+            json={"username": "alice", "password": "aB3!xY7q"},
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json["error"], "Invalid username or password.")
+
     def test_registration_rejects_bad_input_and_duplicate_username(self):
         invalid = self.register(self.client, "ab", "short")
         self.assertEqual(invalid.status_code, 400)

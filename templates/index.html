@@ -38,50 +38,100 @@
   </header>
 
   <section class="auth-screen" id="authScreen" aria-labelledby="authHeading">
-    <div class="auth-card">
-      <div class="auth-card__intro">
-        <span class="auth-card__eyebrow">Your thoughts, kept yours</span>
-        <h1 id="authHeading">Welcome back</h1>
-        <p id="authDescription">Log in to continue to your notes.</p>
+    <div class="auth-layout">
+      <div class="auth-story">
+        <span class="auth-story__eyebrow"><span class="auth-story__spark"></span> A calmer place for your ideas</span>
+        <h1>Make room for your <span>thoughts.</span></h1>
+        <p class="auth-story__lead">A little space to capture what matters, clear your head, and find your ideas when you need them.</p>
+        <div class="auth-benefits">
+          <div class="auth-benefit">
+            <span class="auth-benefit__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <span><strong>Just for you</strong><small>Your notes stay private to your account.</small></span>
+          </div>
+          <div class="auth-benefit">
+            <span class="auth-benefit__icon auth-benefit__icon--gold" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M18.4 5.6l-2.1 2.1"/><path d="M21 12h-3"/><path d="m18.4 18.4-2.1-2.1"/><path d="M12 21v-3"/><path d="m5.6 18.4 2.1-2.1"/><path d="M3 12h3"/><path d="m5.6 5.6 2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+            </span>
+            <span><strong>Simple by design</strong><small>Write, search, and get back to your day.</small></span>
+          </div>
+        </div>
+        <div class="auth-preview" aria-hidden="true">
+          <div class="auth-preview__top"><span></span><span></span><span></span><b>little thoughts</b></div>
+          <div class="auth-preview__paper">
+            <span class="auth-preview__date">TODAY'S NOTE</span>
+            <strong>Good things take a little space.</strong>
+            <span class="auth-preview__line"></span>
+            <span class="auth-preview__line auth-preview__line--short"></span>
+            <span class="auth-preview__scribble">remember this ✳</span>
+          </div>
+          <span class="auth-preview__sparkle auth-preview__sparkle--one">✳</span>
+          <span class="auth-preview__sparkle auth-preview__sparkle--two">✦</span>
+        </div>
       </div>
-      <div class="auth-switch" role="group" aria-label="Account action">
-        <button id="loginTab" class="auth-switch__button is-active" type="button" aria-pressed="true">Log in</button>
-        <button id="registerTab" class="auth-switch__button" type="button" aria-pressed="false">Create account</button>
+      <div class="auth-card">
+        <div class="auth-card__intro">
+          <span class="auth-card__eyebrow">YOUR PERSONAL NOTEBOOK</span>
+          <h2 id="authHeading">Welcome back</h2>
+          <p id="authDescription">Log in to continue to your notes.</p>
+        </div>
+        <div class="auth-switch" role="group" aria-label="Account action">
+          <button id="loginTab" class="auth-switch__button is-active" type="button" aria-pressed="true">Log in</button>
+          <button id="registerTab" class="auth-switch__button" type="button" aria-pressed="false">Create account</button>
+        </div>
+        <form id="loginForm" class="auth-form" novalidate>
+          <label class="field">
+            <span class="field__label">Username or email</span>
+            <input id="loginUsername" type="text" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
+          </label>
+          <label class="field">
+            <span class="field__label">Password</span>
+            <input id="loginPassword" type="password" maxlength="128" autocomplete="current-password">
+          </label>
+          <p id="loginError" class="auth-error" role="alert"></p>
+          <button id="loginBtn" class="btn btn--primary btn--block" type="submit">Log in</button>
+        </form>
+        <form id="registerForm" class="auth-form" hidden novalidate>
+          <label class="field">
+            <span class="field__label">Username or email</span>
+            <input id="registerUsername" type="text" minlength="3" maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false">
+            <span class="field__hint">Use a 3-32 character username or a valid email address.</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Password</span>
+            <input id="registerPassword" type="password" minlength="8" maxlength="8" autocomplete="new-password">
+            <span class="field__hint">Use exactly 8 characters.</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Confirm password</span>
+            <input id="confirmPassword" type="password" maxlength="8" autocomplete="new-password">
+          </label>
+          <p id="registerError" class="auth-error" role="alert"></p>
+          <button id="registerBtn" class="btn btn--primary btn--block" type="submit">Create account</button>
+        </form>
+        <p class="auth-card__foot"><span aria-hidden="true">✦</span> A quiet little corner of the internet, just for you.</p>
       </div>
-      <form id="loginForm" class="auth-form" novalidate>
-        <label class="field">
-          <span class="field__label">Username</span>
-          <input id="loginUsername" type="text" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false">
-        </label>
-        <label class="field">
-          <span class="field__label">Password</span>
-          <input id="loginPassword" type="password" maxlength="128" autocomplete="current-password">
-        </label>
-        <p id="loginError" class="auth-error" role="alert"></p>
-        <button id="loginBtn" class="btn btn--primary btn--block" type="submit">Log in</button>
-      </form>
-      <form id="registerForm" class="auth-form" hidden novalidate>
-        <label class="field">
-          <span class="field__label">Username</span>
-          <input id="registerUsername" type="text" minlength="3" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false">
-          <span class="field__hint">3-32 letters, numbers, or underscores.</span>
-        </label>
-        <label class="field">
-          <span class="field__label">Password</span>
-          <input id="registerPassword" type="password" minlength="8" maxlength="8" autocomplete="new-password">
-          <span class="field__hint">Use exactly 8 characters.</span>
-        </label>
-        <label class="field">
-          <span class="field__label">Confirm password</span>
-          <input id="confirmPassword" type="password" maxlength="8" autocomplete="new-password">
-        </label>
-        <p id="registerError" class="auth-error" role="alert"></p>
-        <button id="registerBtn" class="btn btn--primary btn--block" type="submit">Create account</button>
-      </form>
     </div>
   </section>
 
   <main class="layout" id="dashboard" hidden>
+    <section class="dashboard-hero" aria-labelledby="dashboardHeading">
+      <div class="dashboard-hero__copy">
+        <span class="dashboard-hero__eyebrow"><span class="dashboard-hero__dot"></span> YOUR PRIVATE NOTEBOOK</span>
+        <p class="dashboard-hero__welcome">Welcome back, <strong id="dashboardUsername"></strong></p>
+        <h1 id="dashboardHeading">What's on your mind <span>today?</span></h1>
+        <p class="dashboard-hero__description">Catch the little things before they drift away.</p>
+      </div>
+      <button type="button" class="dashboard-hero__action" id="heroComposeBtn">
+        <span class="dashboard-hero__action-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </span>
+        <span><strong>Start a new note</strong><small>Get it out of your head</small></span>
+        <span class="dashboard-hero__arrow" aria-hidden="true">↗</span>
+      </button>
+      <div class="dashboard-hero__decoration" aria-hidden="true"><span>✳</span><span>✦</span></div>
+    </section>
     <!-- ============ Composer ============ -->
     <aside class="composer" aria-labelledby="composerHeading">
       <div class="composer__head">

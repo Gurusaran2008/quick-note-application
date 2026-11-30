@@ -24,6 +24,8 @@
     searchBox: $("searchBox"),
     accountBar: $("accountBar"),
     currentUsername: $("currentUsername"),
+    dashboardUsername: $("dashboardUsername"),
+    heroCompose: $("heroComposeBtn"),
     logout: $("logoutBtn"),
     authHeading: $("authHeading"),
     authDescription: $("authDescription"),
@@ -141,6 +143,7 @@
     els.searchBox.hidden = false;
     els.accountBar.hidden = false;
     els.currentUsername.textContent = username;
+    els.dashboardUsername.textContent = username;
     notes = [];
     searchTerm = "";
     els.search.value = "";
@@ -251,7 +254,9 @@
       showDashboard(result.user.username);
       toast("You're logged in.");
     } catch (err) {
-      els.loginError.textContent = err.message;
+      els.loginError.textContent = err.status === 401
+        ? "Invalid username or password. If you haven't registered yet, select Create account first."
+        : err.message;
     } finally {
       els.loginBtn.disabled = false;
     }
@@ -552,6 +557,11 @@
   els.emptyCta.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     els.content.focus();
+  });
+
+  els.heroCompose.addEventListener("click", () => {
+    els.content.scrollIntoView({ behavior: "smooth", block: "center" });
+    els.content.focus({ preventScroll: true });
   });
 
   // ------------------------------------------------------------------ //
