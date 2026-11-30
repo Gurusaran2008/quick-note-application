@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from contextlib import closing
 
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import app as quick_notes
 
@@ -32,7 +32,7 @@ class AuthenticationTests(unittest.TestCase):
         quick_notes.app.config["SECRET_KEY"] = self.original_secret
         self.temp_dir.cleanup()
 
-    def register(self, client, username, password="correct horse battery"):
+    def register(self, client, username, password="aB3!xY7q"):
         return client.post(
             "/api/auth/register",
             json={"username": username, "password": password},
@@ -57,13 +57,13 @@ class AuthenticationTests(unittest.TestCase):
                 "SELECT password_hash FROM users WHERE username = ?",
                 ("alice_123",),
             ).fetchone()[0]
-        self.assertNotEqual(password_hash, "correct horse battery")
-        self.assertTrue(check_password_hash(password_hash, "correct horse battery"))
+        self.assertNotEqual(password_hash, "aB3!xY7q")
+        self.assertTrue(check_password_hash(password_hash, "aB3!xY7q"))
 
         other_client = quick_notes.app.test_client()
         response = other_client.post(
             "/api/auth/login",
-            json={"username": "ALICE_123", "password": "correct horse battery"},
+            json={"username": "ALICE_123", "password": "aB3!xY7q"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["user"]["username"], "alice_123")
@@ -71,11 +71,32 @@ class AuthenticationTests(unittest.TestCase):
     def test_registration_rejects_bad_input_and_duplicate_username(self):
         invalid = self.register(self.client, "ab", "short")
         self.assertEqual(invalid.status_code, 400)
+        self.assertEqual(self.register(self.client, "alice", "short12").status_code, 400)
+        self.assertEqual(
+            self.register(self.client, "alice", "longpass1").status_code, 400
+        )
 
         self.assertEqual(self.register(self.client, "Alice").status_code, 201)
         duplicate_client = quick_notes.app.test_client()
         duplicate = self.register(duplicate_client, "ALICE")
         self.assertEqual(duplicate.status_code, 409)
+
+    def test_existing_longer_passwords_can_still_log_in(self):
+        with closing(sqlite3.connect(self.database_path)) as db:
+            db.execute(
+                """
+                INSERT INTO users (username, password_hash, created_at)
+                VALUES (?, ?, ?)
+                """,
+                ("legacy", generate_password_hash("legacy-password-123"), "2026-01-01"),
+            )
+            db.commit()
+
+        response = self.client.post(
+            "/api/auth/login",
+            json={"username": "legacy", "password": "legacy-password-123"},
+        )
+        self.assertEqual(response.status_code, 200)
 
     def test_users_cannot_read_or_change_each_others_notes(self):
         self.register(self.client, "alice")

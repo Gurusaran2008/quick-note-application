@@ -30,7 +30,7 @@ DATABASE = os.environ.get("QUICKNOTES_DB", os.path.join(BASE_DIR, "notes.db"))
 TITLE_MAX_LENGTH = 100
 CONTENT_MAX_LENGTH = 5000
 USERNAME_PATTERN = re.compile(r"^[a-z0-9_]{3,32}$")
-PASSWORD_MIN_LENGTH = 8
+PASSWORD_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 
 app = Flask(__name__)
@@ -179,8 +179,8 @@ def validate_auth_payload(payload, registration=False):
         return None, "Username must be 1-32 characters."
     if not password or len(password) > PASSWORD_MAX_LENGTH:
         return None, f"Password must be 1-{PASSWORD_MAX_LENGTH} characters."
-    if registration and len(password) < PASSWORD_MIN_LENGTH:
-        return None, f"Password must be at least {PASSWORD_MIN_LENGTH} characters."
+    if registration and len(password) != PASSWORD_LENGTH:
+        return None, f"Password must be exactly {PASSWORD_LENGTH} characters."
 
     return {"username": username, "password": password}, None
 

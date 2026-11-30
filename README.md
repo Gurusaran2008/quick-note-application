@@ -79,11 +79,11 @@ Base URL: `http://127.0.0.1:5000`. All request and response bodies are JSON.
 
 ### Authentication
 
-Accounts use a unique username (3-32 letters, numbers, or underscores) and a password (8-128 characters). Usernames are case-insensitive. Passwords are stored as hashes, not plaintext. Successful registration and login set an HttpOnly, SameSite=Lax session cookie.
+Accounts use a unique username (3-32 letters, numbers, or underscores) and a password of exactly 8 characters when registering. Usernames are case-insensitive. Passwords are stored as hashes, not plaintext. Successful registration and login set an HttpOnly, SameSite=Lax session cookie. Login continues to accept passwords up to 128 characters so existing accounts with longer passwords remain usable.
 
 | Endpoint | Request | Success | Other responses |
 |----------|---------|---------|-----------------|
-| `POST /api/auth/register` | `{"username":"alice","password":"at least 8 characters"}` | `201 Created`, returns the signed-in user | `400 Bad Request` for invalid input; `409 Conflict` if the username is taken |
+| `POST /api/auth/register` | `{"username":"alice","password":"8 characters"}` | `201 Created`, returns the signed-in user | `400 Bad Request` for invalid input; `409 Conflict` if the username is taken |
 | `POST /api/auth/login` | `{"username":"alice","password":"..."}` | `200 OK`, returns the signed-in user | `400 Bad Request` for invalid input; `401 Unauthorized` for incorrect credentials |
 | `GET /api/auth/me` | — | `200 OK`, returns the signed-in user | `401 Unauthorized` if signed out |
 | `POST /api/auth/logout` | — | `200 OK`, clears the session | — |
