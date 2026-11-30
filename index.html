@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Notes</title>
+  <meta name="description" content="Capture, search and organise your notes in one place.">
+
+  <!-- Typeface (falls back to the system UI font when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <!-- ============ Top bar ============ -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="/" aria-label="Quick Notes home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        </span>
+        <span class="brand__name">Quick Notes</span>
+      </a>
+
+      <div class="search">
+        <svg class="search__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" type="search" placeholder="Search notes" aria-label="Search notes" autocomplete="off">
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ Composer ============ -->
+    <aside class="composer" aria-labelledby="composerHeading">
+      <div class="composer__head">
+        <h1 id="composerHeading">New note</h1>
+        <p>Write it down now, find it later.</p>
+      </div>
+
+      <form id="noteForm" class="composer__body" novalidate>
+        <label class="field">
+          <span class="field__label">Title <em>optional</em></span>
+          <input id="titleInput" type="text" maxlength="{{ title_max }}" placeholder="Give your note a name">
+        </label>
+
+        <label class="field">
+          <span class="field__label">Note</span>
+          <textarea id="contentInput" rows="8" maxlength="{{ content_max }}" placeholder="Start typing here..." aria-describedby="contentError"></textarea>
+          <span class="field__foot">
+            <span id="contentError" class="field__error" role="alert"></span>
+            <span id="charCount" class="field__count">0 / {{ content_max }}</span>
+          </span>
+        </label>
+
+        <button id="saveBtn" class="btn btn--primary btn--block" type="submit">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          <span>Save note</span>
+        </button>
+      </form>
+    </aside>
+
+    <!-- ============ Notes ============ -->
+    <section class="notes" aria-labelledby="notesHeading">
+      <div class="notes__head">
+        <h2 id="notesHeading">Your notes</h2>
+        <div class="stats">
+          <span class="stat-pill" id="totalPill" title="Total saved notes">
+            <strong id="totalCount">0</strong> saved
+          </span>
+          <span class="stat-pill stat-pill--muted" id="matchPill" hidden>
+            <strong id="matchCount">0</strong> matching
+          </span>
+        </div>
+      </div>
+
+      <div id="notesGrid" class="grid" aria-live="polite"></div>
+
+      <!-- Loading skeletons -->
+      <div id="loadingState" class="grid" aria-hidden="true">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+
+      <!-- Empty state: no notes saved yet -->
+      <div id="emptyState" class="empty" hidden>
+        <svg class="empty__art" viewBox="0 0 200 160" fill="none" aria-hidden="true">
+          <ellipse cx="100" cy="138" rx="62" ry="9" fill="#DCE8FB"/>
+          <rect x="52" y="34" width="96" height="100" rx="14" fill="#fff" stroke="#BFD4F7" stroke-width="2"/>
+          <rect x="68" y="56" width="52" height="7" rx="3.5" fill="#BFD4F7"/>
+          <rect x="68" y="73" width="64" height="7" rx="3.5" fill="#DCE8FB"/>
+          <rect x="68" y="90" width="40" height="7" rx="3.5" fill="#DCE8FB"/>
+          <circle cx="146" cy="40" r="20" fill="#2563EB"/>
+          <path d="M146 31v18M137 40h18" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+        <h3>No notes yet</h3>
+        <p>Write your first note in the panel and it will show up here.</p>
+        <button type="button" class="btn btn--soft" id="emptyCta">Write a note</button>
+      </div>
+
+      <!-- Empty state: search found nothing -->
+      <div id="noResults" class="empty" hidden>
+        <svg class="empty__art empty__art--sm" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5" /></svg>
+        <h3>No matching notes</h3>
+        <p id="noResultsText">Try a different word or clear the search.</p>
+        <button type="button" class="btn btn--soft" id="clearSearchBtn">Clear search</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Edit dialog ============ -->
+  <dialog id="editDialog" class="dialog" aria-labelledby="editHeading">
+    <form id="editForm" class="dialog__form" novalidate>
+      <div class="dialog__head">
+        <h2 id="editHeading">Edit note</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <label class="field">
+        <span class="field__label">Title <em>optional</em></span>
+        <input id="editTitle" type="text" maxlength="{{ title_max }}">
+      </label>
+      <label class="field">
+        <span class="field__label">Note</span>
+        <textarea id="editContent" rows="8" maxlength="{{ content_max }}"></textarea>
+        <span class="field__foot"><span id="editError" class="field__error" role="alert"></span></span>
+      </label>
+      <div class="dialog__actions">
+        <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+        <button type="submit" id="editSaveBtn" class="btn btn--primary">Save changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============ Delete confirmation ============ -->
+  <dialog id="deleteDialog" class="dialog dialog--sm" aria-labelledby="deleteHeading">
+    <div class="dialog__form">
+      <div class="dialog__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/></svg>
+      </div>
+      <h2 id="deleteHeading">Delete this note?</h2>
+      <p class="dialog__text" id="deleteText">This can't be undone.</p>
+      <div class="dialog__actions dialog__actions--center">
+        <button type="button" class="btn btn--ghost" data-close>Keep note</button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn--danger">Delete note</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ============ Toasts ============ -->
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

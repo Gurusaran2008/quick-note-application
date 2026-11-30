@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Local SQLite database (created automatically on first run)
+notes.db
+*.db
+*.sqlite3
+
+# Local project archive
+quick-note-application.zip
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
