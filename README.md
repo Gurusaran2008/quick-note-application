@@ -1,6 +1,6 @@
 # Quick Notes
 
-A modern single-page note-taking app. Write, edit, search and delete notes in a polished blue-and-white dashboard, with every change saved to a SQLite database through a Flask REST API.
+A modern single-page note-taking app with account registration, login and logout. Each user can write, edit, search and delete only their own notes in a polished blue-and-white dashboard. Flask stores accounts and notes in SQLite and exposes a REST API.
 
 ## Overview
 
@@ -10,10 +10,13 @@ Quick Notes shows how a browser frontend, a Python backend and a database work t
 2. Flask validates the request and runs a parameterized SQL query.
 3. SQLite stores the data permanently in `notes.db`.
 4. Flask answers with JSON and the page updates instantly, without a refresh.
+5. Passwords are stored as secure hashes, and signed-in users can access only their own notes.
 
 ## Features
 
 - Create notes with an optional title and a required body
+- Create an account, log in, and log out
+- Keep notes private to their owner
 - All notes load from SQLite and survive browser refreshes and server restarts
 - Edit notes in a dialog; edited notes show an "Edited" timestamp
 - Delete notes with a confirmation dialog
@@ -35,7 +38,7 @@ Quick Notes shows how a browser frontend, a Python backend and a database work t
 | Backend  | Python 3.9+, Flask, REST API         |
 | Database | SQLite (Python standard library)     |
 
-Flask is the only third-party dependency.
+Flask is the application dependency; Gunicorn is included as a production WSGI server.
 
 ## Installation
 
@@ -61,11 +64,31 @@ python app.py
 
 Open **http://127.0.0.1:5000** in your browser.
 
-The SQLite database file `notes.db` and its `notes` table are created automatically on first start. To use a different database location, set the `QUICKNOTES_DB` environment variable.
+The SQLite database file `notes.db`, its `users` table, and its `notes` table are created automatically on first start. To use a different database location, set the `QUICKNOTES_DB` environment variable.
+
+For deployments, set a persistent, random `QUICKNOTES_SECRET_KEY` so sessions remain valid across restarts and Gunicorn workers. Set `QUICKNOTES_COOKIE_SECURE=true` when serving over HTTPS. Without a configured secret, the app generates a temporary key at startup, which signs users out when the process restarts.
+
+```bash
+# Example production start command (configure the environment variables first)
+gunicorn app:app
+```
 
 ## API Documentation
 
 Base URL: `http://127.0.0.1:5000`. All request and response bodies are JSON.
+
+### Authentication
+
+Accounts use a unique username (3-32 letters, numbers, or underscores) and a password (8-128 characters). Usernames are case-insensitive. Passwords are stored as hashes, not plaintext. Successful registration and login set an HttpOnly, SameSite=Lax session cookie.
+
+| Endpoint | Request | Success | Other responses |
+|----------|---------|---------|-----------------|
+| `POST /api/auth/register` | `{"username":"alice","password":"at least 8 characters"}` | `201 Created`, returns the signed-in user | `400 Bad Request` for invalid input; `409 Conflict` if the username is taken |
+| `POST /api/auth/login` | `{"username":"alice","password":"..."}` | `200 OK`, returns the signed-in user | `400 Bad Request` for invalid input; `401 Unauthorized` for incorrect credentials |
+| `GET /api/auth/me` | — | `200 OK`, returns the signed-in user | `401 Unauthorized` if signed out |
+| `POST /api/auth/logout` | — | `200 OK`, clears the session | — |
+
+All `/api/notes` endpoints require a signed-in session. Each list, create, update and delete operation is scoped to the current user; trying to access another user's note returns `404 Not Found`.
 
 ### Note object
 
@@ -121,9 +144,9 @@ Update a note. Same body and validation as `POST`.
 | `200 OK` | `{"message": "Note deleted.", "id": 1}` |
 | `404 Not Found` | No note with this id |
 
-### Limits
+### Limits and existing databases
 
-Title: 100 characters. Note content: 5000 characters. Unexpected server or database errors return `500` with a JSON `error` message.
+Title: 100 characters. Note content: 5000 characters. Unexpected server or database errors return `500` with a JSON `error` message. On an existing database, startup adds an owner column to the notes table. Existing notes remain in the database but are unassigned and hidden from user accounts; assign them with a one-time database migration if they should belong to a particular user.
 
 ### Example with curl
 
@@ -148,6 +171,8 @@ quick-note-application/
 └── static/
     ├── style.css       # Design tokens, layout, components, responsive rules
     └── script.js       # fetch() calls, rendering, search, dialogs, toasts
+└── tests/
+    └── test_auth.py    # Authentication, migration and note privacy tests
 ```
 
 `notes.db` appears after the first run and is ignored by Git.
@@ -165,8 +190,8 @@ SQLite (notes.db): permanent storage
 ```
 
 - **Frontend** keeps a list of notes in memory and re-renders after each successful API call.
-- **Backend** exposes four REST endpoints and validates every payload before touching the database.
-- **Database** holds one `notes` table (`id`, `title`, `content`, `created_at`, `updated_at`).
+- **Backend** validates authentication and note payloads before database operations.
+- **Database** holds `users` and `notes` tables; each owned note references its user.
 
 ## Screenshots
 
@@ -181,6 +206,10 @@ Add your own screenshots to a `screenshots/` folder and reference them here:
 
 ## Testing Checklist
 
+- [ ] Register an account: username and password are validated, and the account is signed in
+- [ ] Log out and log back in: the dashboard is protected while signed out
+- [ ] Create two accounts: each account sees and manages only its own notes
+- [ ] Try to edit or delete another account's note: the API returns `404`
 - [ ] Save a new note: success toast appears and the note shows without a reload
 - [ ] Save several notes: newest appears first and the saved count increases
 - [ ] Refresh the page: all notes are still there
@@ -191,6 +220,7 @@ Add your own screenshots to a `screenshots/` folder and reference them here:
 - [ ] Submit an empty or whitespace-only note: an error is shown and nothing is saved
 - [ ] Resize the browser (or use device mode): layout adapts from desktop to mobile
 - [ ] Inspect the database: `sqlite3 notes.db "SELECT * FROM notes;"` matches the UI
+- [ ] Run the authentication suite: `python -m unittest discover -s tests -v`
 
 ## Publishing to GitHub
 

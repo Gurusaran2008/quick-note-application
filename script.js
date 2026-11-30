@@ -19,6 +19,27 @@
   const $ = (id) => document.getElementById(id);
 
   const els = {
+    dashboard: $("dashboard"),
+    authScreen: $("authScreen"),
+    searchBox: $("searchBox"),
+    accountBar: $("accountBar"),
+    currentUsername: $("currentUsername"),
+    logout: $("logoutBtn"),
+    authHeading: $("authHeading"),
+    authDescription: $("authDescription"),
+    loginTab: $("loginTab"),
+    registerTab: $("registerTab"),
+    loginForm: $("loginForm"),
+    loginUsername: $("loginUsername"),
+    loginPassword: $("loginPassword"),
+    loginError: $("loginError"),
+    loginBtn: $("loginBtn"),
+    registerForm: $("registerForm"),
+    registerUsername: $("registerUsername"),
+    registerPassword: $("registerPassword"),
+    confirmPassword: $("confirmPassword"),
+    registerError: $("registerError"),
+    registerBtn: $("registerBtn"),
     form: $("noteForm"),
     title: $("titleInput"),
     content: $("contentInput"),
@@ -76,9 +97,54 @@
     try { data = await response.json(); } catch (_) { /* non-JSON body */ }
 
     if (!response.ok) {
-      throw new Error((data && data.error) || `Request failed (${response.status}).`);
+      const error = new Error((data && data.error) || `Request failed (${response.status}).`);
+      error.status = response.status;
+      if (response.status === 401 && path.startsWith("/api/notes")) showAuth();
+      throw error;
     }
     return data;
+  }
+
+  function selectAuthMode(mode) {
+    const registering = mode === "register";
+    els.loginForm.hidden = registering;
+    els.registerForm.hidden = !registering;
+    els.loginTab.classList.toggle("is-active", !registering);
+    els.registerTab.classList.toggle("is-active", registering);
+    els.loginTab.setAttribute("aria-pressed", String(!registering));
+    els.registerTab.setAttribute("aria-pressed", String(registering));
+    els.authHeading.textContent = registering ? "Create your account" : "Welcome back";
+    els.authDescription.textContent = registering
+      ? "Create an account to keep your notes private."
+      : "Log in to continue to your notes.";
+    els.loginError.textContent = "";
+    els.registerError.textContent = "";
+  }
+
+  function showAuth(mode = "login") {
+    els.dashboard.hidden = true;
+    els.searchBox.hidden = true;
+    els.accountBar.hidden = true;
+    els.authScreen.hidden = false;
+    els.grid.replaceChildren();
+    els.loading.hidden = true;
+    notes = [];
+    searchTerm = "";
+    els.search.value = "";
+    document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
+    selectAuthMode(mode);
+  }
+
+  function showDashboard(username) {
+    els.authScreen.hidden = true;
+    els.dashboard.hidden = false;
+    els.searchBox.hidden = false;
+    els.accountBar.hidden = false;
+    els.currentUsername.textContent = username;
+    notes = [];
+    searchTerm = "";
+    els.search.value = "";
+    loadNotes();
   }
 
   // ------------------------------------------------------------------ //
@@ -162,6 +228,79 @@
       setTimeout(() => node.remove(), 260);
     }, type === "error" ? 5000 : 3000);
   }
+
+  // ------------------------------------------------------------------ //
+  // Authentication
+  // ------------------------------------------------------------------ //
+  els.loginTab.addEventListener("click", () => selectAuthMode("login"));
+  els.registerTab.addEventListener("click", () => selectAuthMode("register"));
+
+  els.loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    els.loginError.textContent = "";
+    els.loginBtn.disabled = true;
+    try {
+      const result = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          username: els.loginUsername.value.trim(),
+          password: els.loginPassword.value,
+        }),
+      });
+      els.loginPassword.value = "";
+      showDashboard(result.user.username);
+      toast("You're logged in.");
+    } catch (err) {
+      els.loginError.textContent = err.message;
+    } finally {
+      els.loginBtn.disabled = false;
+    }
+  });
+
+  els.registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    els.registerError.textContent = "";
+    if (els.registerPassword.value !== els.confirmPassword.value) {
+      els.registerError.textContent = "Passwords do not match.";
+      els.confirmPassword.focus();
+      return;
+    }
+
+    els.registerBtn.disabled = true;
+    try {
+      const result = await api("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          username: els.registerUsername.value.trim(),
+          password: els.registerPassword.value,
+        }),
+      });
+      els.registerPassword.value = "";
+      els.confirmPassword.value = "";
+      showDashboard(result.user.username);
+      toast("Account created.");
+    } catch (err) {
+      els.registerError.textContent = err.message;
+    } finally {
+      els.registerBtn.disabled = false;
+    }
+  });
+
+  els.logout.addEventListener("click", async () => {
+    els.logout.disabled = true;
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+      els.loginPassword.value = "";
+      els.registerPassword.value = "";
+      els.confirmPassword.value = "";
+      showAuth();
+      toast("You're logged out.");
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      els.logout.disabled = false;
+    }
+  });
 
   // ------------------------------------------------------------------ //
   // Rendering
@@ -419,5 +558,10 @@
   // Init
   // ------------------------------------------------------------------ //
   updateCharCount();
-  loadNotes();
+  api("/api/auth/me")
+    .then((result) => showDashboard(result.user.username))
+    .catch((err) => {
+      showAuth();
+      if (err.status !== 401) toast(err.message, "error");
+    });
 })();
